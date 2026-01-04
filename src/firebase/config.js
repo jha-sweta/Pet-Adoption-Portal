@@ -3,21 +3,20 @@ import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 
-// Replace with your own Firebase project configuration
 const firebaseConfig = {
-  apiKey: "AIzaSyAb0zVfnN8O6Irrk9T98JAo-ZZiK7YQTVA",
-  authDomain: "pet-adoption-app-620c0.firebaseapp.com",
-  projectId: "pet-adoption-app-620c0",
-  storageBucket: "pet-adoption-app-620c0.firebasestorage.app",
-  messagingSenderId: "42182341184",
-  appId: "1:42182341184:web:1d58de2f0a1bd9944825a5",
-  measurementId: "G-48K9CQEFDT"
+  apiKey: process.env.REACT_APP_FIREBASE_API_KEY,
+  authDomain: process.env.REACT_APP_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.REACT_APP_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.REACT_APP_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.REACT_APP_FIREBASE_APP_ID,
+  measurementId: process.env.REACT_APP_FIREBASE_MEASUREMENT_ID,
 };
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 
-// Export Firebase services
+// Firebase services
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 export const storage = getStorage(app);
