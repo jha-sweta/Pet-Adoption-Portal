@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { db, auth } from '../firebase/config';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
@@ -10,7 +11,6 @@ const AddPetPage = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   
-  // State variables
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
   const [breed, setBreed] = useState('');
@@ -19,39 +19,28 @@ const AddPetPage = () => {
   const [description, setDescription] = useState('');
   const [vaccinated, setVaccinated] = useState('No');
   
-  // Multiple images state
   const [selectedFiles, setSelectedFiles] = useState([]);
   const [previews, setPreviews] = useState([]);
 
-  // Handle File Selection (Accumulate Images)
   const handleImageChange = (e) => {
     if (e.target.files) {
       const filesArray = Array.from(e.target.files);
-      
-      // Nayi files ko purani files ke saath jod do (Append)
       setSelectedFiles(prevFiles => [...prevFiles, ...filesArray]);
-
-      // Previews bhi create karke jod do
       const newPreviews = filesArray.map(file => URL.createObjectURL(file));
       setPreviews(prevPreviews => [...prevPreviews, ...newPreviews]);
     }
   };
 
-  // Remove Image Logic
   const removeImage = (index) => {
     setSelectedFiles(prevFiles => prevFiles.filter((_, i) => i !== index));
     setPreviews(prevPreviews => prevPreviews.filter((_, i) => i !== index));
   };
 
-  // Upload Logic (Cloudinary)
   const uploadImageToCloudinary = async (file) => {
     const options = { maxSizeMB: 0.5, maxWidthOrHeight: 800, useWebWorker: true };
     const compressedFile = await imageCompression(file, options);
-
     const data = new FormData();
     data.append("file", compressedFile);
-    
-    // NOTE: Yahan wahi naam likhein jo Cloudinary par banaya hai (e.g., 'pet_adoption')
     data.append("upload_preset", "pet-images"); 
     data.append("cloud_name", "dsar9cq9v"); 
 
@@ -59,13 +48,8 @@ const AddPetPage = () => {
       method: "POST",
       body: data
     });
-    
     const result = await res.json();
-    
-    if (!res.ok || !result.secure_url) {
-        throw new Error(result.error?.message || "Image upload failed");
-    }
-
+    if (!res.ok || !result.secure_url) throw new Error(result.error?.message || "Image upload failed");
     return result.secure_url;
   };
 
@@ -75,28 +59,16 @@ const AddPetPage = () => {
       toast.error('Please select at least one image');
       return;
     }
-
     setLoading(true);
     try {
-      // 1. Upload ALL images
       const uploadPromises = selectedFiles.map(file => uploadImageToCloudinary(file));
       const uploadedUrls = await Promise.all(uploadPromises);
+      if (uploadedUrls.length === 0 || !uploadedUrls[0]) throw new Error("No images uploaded successfully");
 
-      if (uploadedUrls.length === 0 || !uploadedUrls[0]) {
-          throw new Error("No images uploaded successfully");
-      }
-
-      // 2. Save to Firestore
       await addDoc(collection(db, 'pets'), {
-        name,
-        age,
-        breed,
-        category,
-        gender,
-        description,
-        vaccinated,
-        imageUrl: uploadedUrls[0], // Main Image (First one)
-        imageUrls: uploadedUrls,   // All Images List
+        name, age, breed, category, gender, description, vaccinated,
+        imageUrl: uploadedUrls[0],
+        imageUrls: uploadedUrls,
         addedBy: auth.currentUser.uid,
         ownerName: auth.currentUser.displayName || auth.currentUser.email,
         status: 'Available',
@@ -106,7 +78,6 @@ const AddPetPage = () => {
       toast.success('Pet listed successfully!');
       navigate('/my-pets');
     } catch (error) {
-      console.error("Error adding pet:", error);
       toast.error(`Failed: ${error.message}`);
     } finally {
       setLoading(false);
@@ -116,32 +87,35 @@ const AddPetPage = () => {
   if (loading) return <LoadingSpinner />;
 
   return (
-    <div className="container mt-4 mb-5">
-      <div className="card shadow-sm mx-auto" style={{ maxWidth: '700px' }}>
-        <div className="card-header bg-success text-white">
-          <h3 className="mb-0">Add a Pet for Adoption</h3>
+    <div className="container-fluid py-5" style={{ backgroundColor: '#f8f9fa', minHeight: '100vh' }}>
+      <div className="card shadow-sm mx-auto border-0" style={{ maxWidth: '850px', borderRadius: '12px' }}>
+        
+        {/* Green Header */}
+        <div className="card-header border-0 py-3" style={{ backgroundColor: '#2d9d5d', borderTopLeftRadius: '12px', borderTopRightRadius: '12px' }}>
+          <h4 className="mb-0 text-white fw-bold px-2">Add a Pet for Adoption</h4>
         </div>
-        <div className="card-body">
+
+        <div className="card-body p-4 p-md-5">
           <form onSubmit={handleSubmit}>
             
-            {/* Image Selection Section */}
-            <div className="mb-4 p-3 bg-light rounded border">
-              <label className="form-label fw-bold">Pet Images</label>
+            {/* Image Selection Section - Grey Box */}
+            <div className="mb-4 p-4 rounded-3" style={{ backgroundColor: '#f2f2f2', border: '1px solid #e0e0e0' }}>
+              <label className="form-label fw-bold mb-3" style={{ color: '#333' }}>Pet Images</label>
               
-              {/* Previews Grid with Remove Button */}
               {previews.length > 0 && (
-                <div className="d-flex gap-2 mb-3 flex-wrap">
+                <div className="d-flex gap-3 mb-3 flex-wrap">
                   {previews.map((src, index) => (
                     <div key={index} className="position-relative">
                       <img 
                         src={src} 
                         alt="preview" 
-                        style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: '5px', border: '1px solid #ccc' }} 
+                        className="shadow-sm"
+                        style={{ width: '90px', height: '90px', objectFit: 'cover', borderRadius: '8px', border: '2px solid white' }} 
                       />
                       <button
                         type="button"
                         className="btn btn-danger btn-sm position-absolute top-0 end-0 p-0 d-flex justify-content-center align-items-center"
-                        style={{ width: '20px', height: '20px', borderRadius: '50%', transform: 'translate(30%, -30%)' }}
+                        style={{ width: '22px', height: '22px', borderRadius: '50%', transform: 'translate(35%, -35%)', fontSize: '14px', border: '2px solid white' }}
                         onClick={() => removeImage(index)}
                       >
                         &times;
@@ -151,81 +125,79 @@ const AddPetPage = () => {
                 </div>
               )}
 
-              {/* Input Field */}
               <div className="input-group">
                 <input 
                   type="file" 
-                  className="form-control" 
+                  className="form-control border-0" 
                   accept="image/*" 
                   multiple 
                   id="fileInput"
-                  onChange={handleImageChange} 
+                  onChange={handleImageChange}
+                  style={{ backgroundColor: 'white' }}
                 />
-                <label className="input-group-text" htmlFor="fileInput">Browse</label>
+                <label className="input-group-text px-4 py-2" htmlFor="fileInput" style={{ cursor: 'pointer', backgroundColor: '#eeeeee' }}>Browse</label>
               </div>
-              <small className="text-muted d-block mt-1">
+              <small className="text-muted d-block mt-2" style={{ fontSize: '13px' }}>
                 You can add multiple images. Click browse again to add more.
               </small>
             </div>
 
-            {/* Basic Info */}
-            <div className="row">
-              <div className="col-md-6 mb-3">
-                <label className="form-label">Name</label>
-                <input type="text" className="form-control" value={name} onChange={(e) => setName(e.target.value)} required />
+            {/* Form Fields */}
+            <div className="row g-4 mb-4">
+              <div className="col-md-6">
+                <label className="form-label fw-semibold text-secondary">Name</label>
+                <input type="text" className="form-control py-2 px-3" value={name} onChange={(e) => setName(e.target.value)} required style={{ backgroundColor: '#fffcfc' }} />
               </div>
-              <div className="col-md-6 mb-3">
-                <label className="form-label">Category</label>
-                <select className="form-select" value={category} onChange={(e) => setCategory(e.target.value)}>
+              <div className="col-md-6">
+                <label className="form-label fw-semibold text-secondary">Category</label>
+                <select className="form-select py-2 px-3" value={category} onChange={(e) => setCategory(e.target.value)} style={{ backgroundColor: '#fffcfc' }}>
                   <option>Dog</option>
                   <option>Cat</option>
                   <option>Bird</option>
                   <option>Other</option>
                 </select>
               </div>
-            </div>
 
-            <div className="row">
-              <div className="col-md-6 mb-3">
-                <label className="form-label">Breed</label>
-                <input type="text" className="form-control" value={breed} onChange={(e) => setBreed(e.target.value)} required />
+              <div className="col-md-6">
+                <label className="form-label fw-semibold text-secondary">Breed</label>
+                <input type="text" className="form-control py-2 px-3" value={breed} onChange={(e) => setBreed(e.target.value)} required style={{ backgroundColor: '#fffcfc' }} />
               </div>
-              <div className="col-md-6 mb-3">
-                <label className="form-label">Age</label>
-                <input type="text" className="form-control" value={age} onChange={(e) => setAge(e.target.value)} required placeholder="e.g., 2 years" />
+              <div className="col-md-6">
+                <label className="form-label fw-semibold text-secondary">Age</label>
+                <input type="text" className="form-control py-2 px-3" value={age} onChange={(e) => setAge(e.target.value)} required placeholder="e.g., 2 years" style={{ backgroundColor: '#fffcfc' }} />
               </div>
-            </div>
 
-            <div className="row">
-              <div className="col-md-6 mb-3">
-                <label className="form-label">Gender</label>
-                <select className="form-select" value={gender} onChange={(e) => setGender(e.target.value)}>
+              <div className="col-md-6">
+                <label className="form-label fw-semibold text-secondary">Gender</label>
+                <select className="form-select py-2 px-3" value={gender} onChange={(e) => setGender(e.target.value)} style={{ backgroundColor: '#fffcfc' }}>
                   <option>Male</option>
                   <option>Female</option>
                 </select>
               </div>
-              <div className="col-md-6 mb-3">
-                <label className="form-label">Vaccinated?</label>
-                <select className="form-select" value={vaccinated} onChange={(e) => setVaccinated(e.target.value)}>
+              <div className="col-md-6">
+                <label className="form-label fw-semibold text-secondary">Vaccinated?</label>
+                <select className="form-select py-2 px-3" value={vaccinated} onChange={(e) => setVaccinated(e.target.value)} style={{ backgroundColor: '#fffcfc' }}>
                   <option>Yes</option>
                   <option>No</option>
                 </select>
               </div>
+
+              <div className="col-12">
+                <label className="form-label fw-semibold text-secondary">Description</label>
+                <textarea 
+                  className="form-control py-2 px-3" 
+                  rows="4" 
+                  value={description} 
+                  onChange={(e) => setDescription(e.target.value)} 
+                  required 
+                  placeholder="Tell us about the pet..."
+                  style={{ backgroundColor: '#fffcfc' }}
+                ></textarea>
+              </div>
             </div>
 
-            <div className="mb-3">
-              <label className="form-label">Description</label>
-              <textarea 
-                className="form-control" 
-                rows="4" 
-                value={description} 
-                onChange={(e) => setDescription(e.target.value)} 
-                required 
-                placeholder="Tell us about the pet..."
-              ></textarea>
-            </div>
-
-            <button type="submit" className="btn btn-success w-100 py-2">
+            {/* List Button */}
+            <button type="submit" className="btn text-white fw-bold py-3 w-100" style={{ backgroundColor: '#2d9d5d', fontSize: '18px', borderRadius: '8px' }}>
               List Pet for Adoption
             </button>
           </form>
